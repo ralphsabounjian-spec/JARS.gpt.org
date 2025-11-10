@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalmMind AI Chatbot</title>
+  <style>
+    /* ----------- Page Setup ----------- */
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(to right, #a3cfff, #d3efff);
+      font-family: 'Poppins', sans-serif;
+    }
+
+    /* ----------- Chat Container ----------- */
+    .chat-container {
+      width: 420px;
+      height: 620px;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ----------- Header ----------- */
+    .chat-header {
+      background: #5b8ef3;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid #4777d9;
+    }
+
+    /* ----------- Chat Area ----------- */
+    .chat-box {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f7fbff;
+      scroll-behavior: smooth;
+    }
+
+    /* ----------- Message Bubbles ----------- */
+    .bot, .user {
+      max-width: 80%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      line-height: 1.5;
+      font-size: 15px;
+      word-wrap: break-word;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .bot {
+      background: #e0ebff;
+      align-self: flex-start;
+    }
+
+    .user {
+      background: #d1ffd6;
+      align-self: flex-end;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ----------- Input Section ----------- */
+    .chat-input {
+      display: flex;
+      border-top: 1px solid #ccc;
+      background: #fff;
+    }
+
+    input {
+      flex: 1;
+      border: none;
+      padding: 14px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    button {
+      background: #5b8ef3;
+      color: white;
+      border: none;
+      padding: 0 20px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #4777d9;
+    }
+
+    /* ----------- Scrollbar Style ----------- */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c0d6f9;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">🌼 CalmMind AI</div>
+    <div class="chat-box" id="chatBox">
+      <div class="bot">Hello! I'm CalmMind 🌸 How are you feeling today?</div>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="userInput" placeholder="Type your message..." />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- Chat Setup ----------------
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+
+    async function sendMessage() {
+      let userText = userInput.value.trim();
+      if (userText === '') return;
+
+      // Display user message
+      addMessage(userText, 'user');
+      userInput.value = '';
+
+      // Add typing effect for bot
+      const loading = document.createElement('div');
+      loading.className = 'bot';
+      loading.innerText = 'CalmMind is thinking... 🌿';
+      chatBox.appendChild(loading);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Correct minor grammar
+      const correctedText = correctGrammar(userText);
+
+      // ---------------- Call OpenAI API ----------------
+      try {
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_API_KEY_HERE'
+          },
+          body: JSON.stringify({
+            model: "gpt-3.5-turbo",
+            messages: [
+              {
+                role: "system",
+                content: `You are CalmMind, an empathetic and calming AI chatbot designed to help teenagers manage stress, anxiety, and emotions. 
+                You respond kindly, use simple language, short sentences, and give relaxation tips, positive affirmations, or gentle advice.`
+              },
+              { role: "user", content: correctedText }
+            ]
+          })
+        });
+
+        const data = await response.json();
+        chatBox.removeChild(loading);
+
+        const botReply = data.choices?.[0]?.message?.content?.trim() || 
+                         "I'm here with you. Let's take a deep breath together 🌸";
+        addMessage(botReply, 'bot');
+      } catch (error) {
+        chatBox.removeChild(loading);
+        addMessage("Oops! I'm having trouble connecting right now. Please try again later.", 'bot');
+        console.error(error);
+      }
+
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function addMessage(text, sender) {
+      const message = document.createElement('div');
+      message.className = sender;
+      message.innerText = text;
+      chatBox.appendChild(message);
+    }
+
+    // Simple grammar correction (local)
+    function correctGrammar(text) {
+      let fixed = text
+        .replace(/\bi\b/g, 'I')
+        .replace(/\bim\b/g, "I'm")
+        .replace(/\bu\b/g, 'you')
+        .replace(/\bur\b/g, 'your')
+        .replace(/\bthx\b/g, 'thanks')
+        .replace(/\bpls\b/g, 'please')
+        .replace(/\bdont\b/g, "don't")
+        .replace(/\bidk\b/g, "I don't know");
+      return fixed.charAt(0).toUpperCase() + fixed.slice(1);
+    }
+
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>
